@@ -1,0 +1,555 @@
+.login-page {
+  --ink: #172a3a;
+  --muted: #748292;
+  --accent: #147d70;
+  --accent-dark: #09685e;
+  --line: #dce5e8;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(430px, 0.94fr) minmax(480px, 1.06fr);
+  color: var(--ink);
+  background: #fff;
+}
+
+.login-panel {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 38px clamp(36px, 7vw, 104px) 25px;
+  box-sizing: border-box;
+}
+
+.brand {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.login-content {
+  width: 100%;
+  max-width: 410px;
+  margin: auto;
+  padding: 56px 0;
+}
+
+.eyebrow {
+  margin: 0 0 13px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1.7px;
+}
+
+.login-content h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(32px, 3vw, 39px);
+  font-weight: 680;
+  letter-spacing: -1.7px;
+  line-height: 1.13;
+}
+
+.login-intro {
+  margin: 12px 0 32px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-form label {
+  margin-bottom: 8px;
+  color: #304354;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.login-form input:not([type='checkbox']) {
+  width: 100%;
+  height: 49px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+  padding: 0 14px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.login-form input::placeholder {
+  color: #a0abb5;
+}
+
+.login-form input:not([type='checkbox']):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(20 125 112 / 13%);
+}
+
+.password-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 21px;
+}
+
+.text-button {
+  border: 0;
+  padding: 0;
+  color: var(--accent-dark);
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 61px !important;
+}
+
+.show-password {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  border: 0;
+  padding: 5px 0 5px 6px;
+  color: #637484;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.remember-option {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 9px;
+  margin: 18px 0 23px;
+  color: #536474 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+.remember-option input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.sign-in-button {
+  display: flex;
+  min-height: 49px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.sign-in-button:hover {
+  transform: translateY(-1px);
+  background: var(--accent-dark);
+}
+
+.sign-in-button:focus-visible,
+.text-button:focus-visible,
+.show-password:focus-visible {
+  outline: 3px solid rgb(20 125 112 / 30%);
+  outline-offset: 3px;
+}
+
+.sign-in-button span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.form-message {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.signup-prompt {
+  margin: 25px 0 0;
+  color: #758391;
+  font-size: 12px;
+  text-align: center;
+}
+
+.signup-prompt .text-button {
+  margin-left: 3px;
+}
+
+.login-footer {
+  margin: 0;
+  color: #9aa5ae;
+  font-size: 11px;
+}
+
+.welcome-panel {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  padding: 60px clamp(44px, 8vw, 118px);
+  box-sizing: border-box;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 75% 22%, rgb(73 155 139 / 24%), transparent 37%),
+    linear-gradient(145deg, #123b43 0%, #102e38 52%, #152b3b 100%);
+}
+
+.welcome-panel::before,
+.welcome-panel::after {
+  position: absolute;
+  width: 430px;
+  height: 430px;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.welcome-panel::before {
+  top: -225px;
+  right: -162px;
+}
+
+.welcome-panel::after {
+  right: -105px;
+  bottom: -315px;
+  width: 530px;
+  height: 530px;
+}
+
+.welcome-decoration,
+.welcome-copy,
+.welcome-pagination {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome-decoration {
+  width: min(100%, 390px);
+  height: 255px;
+  margin: 0 auto 49px;
+}
+
+.tax-card {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: 315px;
+  min-height: 208px;
+  transform: translateX(-50%) rotate(-4deg);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 15px;
+  padding: 19px 21px;
+  box-sizing: border-box;
+  background: linear-gradient(145deg, rgb(255 255 255 / 15%), rgb(255 255 255 / 7%));
+  box-shadow: 0 23px 65px rgb(0 0 0 / 22%);
+  backdrop-filter: blur(12px);
+}
+
+.tax-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tax-card-dot,
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7bd1b4;
+}
+
+.tax-card-label {
+  color: rgb(255 255 255 / 70%);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.tax-card-menu {
+  margin-left: auto;
+  color: rgb(255 255 255 / 70%);
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.tax-card-caption {
+  display: block;
+  margin-top: 23px;
+  color: rgb(255 255 255 / 68%);
+  font-size: 11px;
+}
+
+.tax-card-amount {
+  display: block;
+  margin-top: 4px;
+  font-size: 29px;
+  font-weight: 650;
+  letter-spacing: -1px;
+}
+
+.tax-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: #d0e9df;
+  font-size: 9px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.tax-card-chart {
+  position: absolute;
+  right: 21px;
+  bottom: 20px;
+  left: 21px;
+  display: flex;
+  height: 35px;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.tax-card-chart span {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #8bd1bb, rgb(139 209 187 / 24%));
+}
+
+.tax-card-chart span:nth-child(1),
+.tax-card-chart span:nth-child(5) {
+  height: 40%;
+}
+
+.tax-card-chart span:nth-child(2),
+.tax-card-chart span:nth-child(7) {
+  height: 61%;
+}
+
+.tax-card-chart span:nth-child(3),
+.tax-card-chart span:nth-child(6) {
+  height: 75%;
+}
+
+.tax-card-chart span:nth-child(4),
+.tax-card-chart span:nth-child(8) {
+  height: 100%;
+}
+
+.floating-check {
+  position: absolute;
+  top: 35px;
+  right: 9%;
+  display: grid;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 13px;
+  color: #d5f3e7;
+  background: #267c70;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 20%);
+  font-size: 22px;
+  transform: rotate(9deg);
+}
+
+.welcome-copy {
+  max-width: 385px;
+  margin: 0 auto;
+}
+
+.welcome-copy .eyebrow {
+  color: #95d8c3;
+}
+
+.welcome-copy h2 {
+  margin: 0;
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 620;
+  letter-spacing: -1.6px;
+  line-height: 1.14;
+}
+
+.welcome-copy > p:last-child {
+  max-width: 360px;
+  margin: 15px 0 0;
+  color: rgb(255 255 255 / 72%);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.welcome-pagination {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 36px;
+}
+
+.welcome-pagination span {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 34%);
+}
+
+.welcome-pagination span.active {
+  width: 20px;
+  background: #a1deca;
+}
+
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: minmax(350px, 1fr) minmax(340px, 0.9fr);
+  }
+
+  .login-panel {
+    padding-right: 36px;
+    padding-left: 36px;
+  }
+
+  .welcome-panel {
+    padding-right: 35px;
+    padding-left: 35px;
+  }
+
+  .tax-card {
+    width: min(315px, calc(100% - 34px));
+  }
+}
+
+@media (max-width: 700px) {
+  .login-page {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .welcome-panel {
+    order: -1;
+    min-height: 0;
+    padding: 31px 24px 35px;
+  }
+
+  .welcome-decoration {
+    height: 190px;
+    margin-bottom: 20px;
+  }
+
+  .tax-card {
+    top: 0;
+    width: min(315px, calc(100% - 30px));
+    min-height: 185px;
+  }
+
+  .tax-card-caption {
+    margin-top: 15px;
+  }
+
+  .tax-card-chart {
+    height: 25px;
+  }
+
+  .floating-check {
+    top: 16px;
+    right: max(4%, calc((100% - 350px) / 2));
+    width: 37px;
+    height: 37px;
+  }
+
+  .welcome-copy {
+    text-align: center;
+  }
+
+  .welcome-copy h2 {
+    font-size: 29px;
+  }
+
+  .welcome-copy > p:last-child {
+    margin-right: auto;
+    margin-left: auto;
+    font-size: 13px;
+  }
+
+  .welcome-pagination {
+    margin-top: 19px;
+  }
+
+  .login-panel {
+    min-height: auto;
+    flex: 1;
+    padding: 26px 25px 19px;
+  }
+
+  .login-content {
+    max-width: 430px;
+    padding: 38px 0;
+  }
+
+  .login-content h1 {
+    font-size: 33px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
