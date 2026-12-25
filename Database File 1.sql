@@ -1,0 +1,14 @@
+CREATE USER taxease_user1
+WITH PASSWORD 'admin';
+
+GRANT CONNECT ON DATABASE taxease_db
+TO taxease_user;
+
+GRANT USAGE, CREATE ON SCHEMA public
+TO taxease_user;
+
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public
+TO taxease_user;
+
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public
+TO taxease_user;
