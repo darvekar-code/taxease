@@ -1,15 +1,22 @@
 import { useState } from 'react'
-import Dashboard from './components/Dashboard'
 import LoginPage from './components/LoginPage'
+import TaxEaseWorkspace from './components/TaxEaseWorkspace'
 
 function App() {
-  const [userEmail, setUserEmail] = useState('')
+  const [loginData, setLoginData] = useState(null)
 
-  if (userEmail) {
-    return <Dashboard email={userEmail} onSignOut={() => setUserEmail('')} />
+  if (loginData) {
+    return (
+      <TaxEaseWorkspace
+        email={loginData.email}
+        taxpayer={loginData.taxpayer}
+        apiDocuments={loginData.documents}
+        onSignOut={() => setLoginData(null)}
+      />
+    )
   }
 
-  return <LoginPage onLogin={setUserEmail} />
+  return <LoginPage onLogin={setLoginData} />
 }
 
 export default App

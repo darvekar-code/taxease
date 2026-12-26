@@ -6,20 +6,60 @@ const DEMO_PASSWORD = 'P@$$w0rd'
 function LoginPage({ onLogin }) {
   const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
 
-    if (formData.get('password') === DEMO_PASSWORD) {
-      const email = formData.get('email')
-      if (typeof email === 'string') {
-        onLogin(email)
-      }
+    if (formData.get('password') !== DEMO_PASSWORD) {
+      setMessage('That password does not match the given password.')
       return
     }
 
-    setMessage('That password does not match the given password.')
+    const email = formData.get('email')
+    if (typeof email !== 'string') {
+      setMessage('Enter a valid email address.')
+      return
+    }
+
+    setIsLoading(true)
+    setMessage('')
+
+    try {
+      const [taxpayerResponse, documentResponse] = await Promise.all([
+        fetch('http://127.0.0.1:8000/taxpayers'),
+        fetch('http://127.0.0.1:8000/document'),
+      ])
+
+      if (!taxpayerResponse.ok || !documentResponse.ok) {
+        throw new Error('A taxpayer API request failed.')
+      }
+
+      const [taxpayerRows, documents] = await Promise.all([
+        taxpayerResponse.json(),
+        documentResponse.json(),
+      ])
+
+      if (!Array.isArray(taxpayerRows) || taxpayerRows.length === 0) {
+        setMessage('No taxpayer record was found.')
+        return
+      }
+      if (!Array.isArray(documents)) {
+        throw new Error('The documents API returned an unexpected response.')
+      }
+
+      onLogin({
+        email,
+        taxpayer: taxpayerRows[0],
+        documents,
+      })
+    } catch (error) {
+      console.error('Could not load taxpayer data:', error)
+      setMessage('Could not load taxpayer data. Check that the API and database are running.')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -45,6 +85,9 @@ function LoginPage({ onLogin }) {
               id="email"
               name="email"
               type="email"
+
+              
+              defaultValue="rahul.demo@example.com"
               autoComplete="email"
               placeholder="you@example.com"
               required
@@ -64,6 +107,10 @@ function LoginPage({ onLogin }) {
               <input
                 id="password"
                 name="password"
+              
+              
+              
+                defaultValue={DEMO_PASSWORD}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 placeholder="Enter your password"
@@ -85,8 +132,8 @@ function LoginPage({ onLogin }) {
               <span>Remember me</span>
             </label>
 
-            <button className="sign-in-button" type="submit">
-              Sign in
+            <button className="sign-in-button" type="submit" disabled={isLoading}>
+              {isLoading ? 'Loading records…' : 'Sign in'}
               <span aria-hidden="true">→</span>
             </button>
             {message && (
