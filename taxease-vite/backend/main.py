@@ -115,6 +115,7 @@ def extract_form16_fields(page_text):
             elif field_name == "EMPLOYEE_PAN":
                 normalized_value = value.upper()
             elif field_name == "ASSESSMENT_YEAR":
+                
                 normalized_value = value.upper()
             else:
                 normalized_value = value
