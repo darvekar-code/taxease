@@ -3,3 +3,5 @@ uvicorn
 SQLAlchemy
 python-dotenv
 psycopg[binary]
+python-multipart
+pypdf

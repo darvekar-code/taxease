@@ -19,8 +19,16 @@ function TaxEaseWorkspace({ email, taxpayer, apiDocuments, onSignOut }) {
     apiDocuments.map((document, index) => ({
       id: `${index}-${document.file_name ?? 'document'}`,
       name: document.file_name ?? 'Unnamed document',
-      type: document.document_type ?? document.type ?? 'Database document',
-      status: document.status ?? 'In database',
+      type:
+        document.document_type === 'FORM_16'
+          ? 'Form 16'
+          : document.document_type ?? document.type ?? 'Database document',
+      status:
+        document.processing_status === 'PROCESSED'
+          ? 'Processed'
+          : document.processing_status === 'REVIEW_REQUIRED'
+            ? 'Review required'
+            : document.status ?? 'In database',
     })),
   )
   const [fields, setFields] = useState(initialExtractedFields)
@@ -44,8 +52,10 @@ function TaxEaseWorkspace({ email, taxpayer, apiDocuments, onSignOut }) {
       case 'upload':
         return (
           <UploadDocumentsPage
+            email={email}
             documents={documents}
             setDocuments={setDocuments}
+            setFields={setFields}
             goToPage={goToPage}
             showToast={setToast}
           />

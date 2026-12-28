@@ -1,36 +1,78 @@
-import { classifyDocument } from './workspace-data'
 import { PageHeading, StatusBadge, WorkspaceButton } from './workspace-ui'
+import { useState } from 'react'
 
-function UploadDocumentsPage({ documents, setDocuments, goToPage, showToast }) {
-  function addFiles(files) {
-    const selectedFiles = Array.from(files ?? [])
-    const timestamp = Date.now()
-    const newDocuments = selectedFiles.map((file, index) => ({
-      id: `upload-${timestamp}-${index}`,
-      name: file.name,
-      type: classifyDocument(file.name),
-      status: 'Added · not processed',
-    }))
+function UploadDocumentsPage({
+  email,
+  documents,
+  setDocuments,
+  setFields,
+  goToPage,
+  showToast,
+}) {
+  const [isUploading, setIsUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
 
-    if (newDocuments.length > 0) {
-      setDocuments((current) => [...current, ...newDocuments])
-      showToast('Files added locally to this demo.')
+  async function uploadFile(file) {
+    if (!file) return
+    setUploadError('')
+
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      setUploadError('Choose a Form 16 PDF file.')
+      return
+    }
+
+    const formData = new FormData()
+    formData.append('file', file)
+    const query = new URLSearchParams({ email })
+
+    setIsUploading(true)
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/documents/form16?${query}`,
+        { method: 'POST', body: formData },
+      )
+      const result = await response.json()
+      if (!response.ok) {
+        throw new Error(result.detail ?? 'The Form 16 upload failed.')
+      }
+
+      setDocuments((current) => [
+        ...current,
+        {
+          id: String(result.document_id),
+          name: result.file_name,
+          type: 'Form 16',
+          status:
+            result.processing_status === 'PROCESSED'
+              ? 'Processed'
+              : 'Review required',
+        },
+      ])
+      setFields(
+        result.extracted_fields.map((field, index) => ({
+          id: `${result.document_id}-${field.field_name}-${index}`,
+          label: field.field_name.replaceAll('_', ' '),
+          value: field.value,
+          confidence: 'Not assessed',
+          verified: false,
+        })),
+      )
+      showToast(
+        `Form 16 saved. ${result.extracted_fields.length} field(s) extracted.`,
+      )
+    } catch (error) {
+      console.error('Could not upload Form 16:', error)
+      setUploadError(
+        error instanceof Error ? error.message : 'The Form 16 upload failed.',
+      )
+    } finally {
+      setIsUploading(false)
     }
   }
 
   function handleFileChange(event) {
-    addFiles(event.target.files)
+    void uploadFile(event.target.files?.[0])
     event.target.value = ''
-  }
-
-  function processDocuments() {
-    setDocuments((current) =>
-      current.map((document) => ({
-        ...document,
-        status: 'Processed · simulated',
-      })),
-    )
-    showToast('Simulated classification and extraction complete.')
   }
 
   return (
@@ -38,7 +80,7 @@ function UploadDocumentsPage({ documents, setDocuments, goToPage, showToast }) {
       <PageHeading
         step="STEP 01 · INTAKE"
         title="Upload your documents"
-        description="Add tax documents. Classification and extraction are simulated."
+        description="Upload a text-based Form 16 PDF to save it and its extracted data to your tax return."
       />
       <section className="workspace-card">
         <div
@@ -46,26 +88,39 @@ function UploadDocumentsPage({ documents, setDocuments, goToPage, showToast }) {
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault()
-            addFiles(event.dataTransfer.files)
+            if (event.dataTransfer.files.length !== 1) {
+              setUploadError('Upload one Form 16 PDF at a time.')
+              return
+            }
+            void uploadFile(event.dataTransfer.files[0])
           }}
         >
           <h2 aria-hidden="true">⇧</h2>
-          <h3>Drag and drop files here</h3>
-          <p className="workspace-muted">PDF, JPG or PNG · files remain in your browser</p>
+          <h3>Choose or drop a Form 16 PDF</h3>
+          <p className="workspace-muted">
+            Text-based PDF only · maximum 20 MB · scanned PDFs are not supported yet
+          </p>
           <label className="workspace-button primary" htmlFor="workspace-files">
-            Browse files
+            {isUploading ? 'Uploading…' : 'Browse files'}
           </label>
           <input
             id="workspace-files"
             type="file"
-            multiple
-            accept=".pdf,.jpg,.jpeg,.png"
+            accept=".pdf,application/pdf"
+            disabled={isUploading}
             onChange={handleFileChange}
           />
         </div>
         <div className="workspace-notice">
-          No file is sent to a server in this prototype.
+          The PDF is stored in the backend uploads folder. Page text and detected
+          fields are saved to the database for the latest tax return linked to
+          this account.
         </div>
+        {uploadError && (
+          <p className="workspace-notice warn" role="alert">
+            {uploadError}
+          </p>
+        )}
         <h2>Uploaded files</h2>
         <div className="workspace-table-wrap">
           <table className="workspace-table">
@@ -74,7 +129,6 @@ function UploadDocumentsPage({ documents, setDocuments, goToPage, showToast }) {
                 <th>File</th>
                 <th>Detected type</th>
                 <th>Status</th>
-                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -87,27 +141,12 @@ function UploadDocumentsPage({ documents, setDocuments, goToPage, showToast }) {
                       {document.status}
                     </StatusBadge>
                   </td>
-                  <td>
-                    <WorkspaceButton
-                      variant="ghost"
-                      onClick={() =>
-                        setDocuments((current) =>
-                          current.filter((item) => item.id !== document.id),
-                        )
-                      }
-                    >
-                      Remove
-                    </WorkspaceButton>
-                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <div className="workspace-actions">
-          <WorkspaceButton onClick={processDocuments}>
-            Run AI classification &amp; extraction
-          </WorkspaceButton>
           <WorkspaceButton variant="alt" onClick={() => goToPage('review')}>
             Go to review →
           </WorkspaceButton>

@@ -1,64 +1,70 @@
-import { useState } from 'react'
-import './LoginPage.css'
+import { useState } from "react";
+import "./LoginPage.css";
 
-const DEMO_PASSWORD = 'P@$$w0rd'
+const DEMO_PASSWORD = "P@$$w0rd";
 
 function LoginPage({ onLogin }) {
-  const [showPassword, setShowPassword] = useState(false)
-  const [message, setMessage] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false);
+  const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   async function handleSubmit(event) {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
 
-    if (formData.get('password') !== DEMO_PASSWORD) {
-      setMessage('That password does not match the given password.')
-      return
+    if (formData.get("password") !== DEMO_PASSWORD) {
+      setMessage("That password does not match the given password.");
+      return;
     }
 
-    const email = formData.get('email')
-    if (typeof email !== 'string') {
-      setMessage('Enter a valid email address.')
-      return
+    const email = String(formData.get("email") ?? "")
+      .trim()
+      .toLowerCase();
+    const query = new URLSearchParams({ email });
+
+    if (typeof email !== "string") {
+      setMessage("Enter a valid email address.");
+      return;
     }
 
-    setIsLoading(true)
-    setMessage('')
+    setIsLoading(true);
+    setMessage("");
 
     try {
       const [taxpayerResponse, documentResponse] = await Promise.all([
-        fetch('http://127.0.0.1:8000/taxpayers'),
-        fetch('http://127.0.0.1:8000/document'),
-      ])
+        fetch(`http://127.0.0.1:8000/taxpayers?${query}`),
+        fetch(`http://127.0.0.1:8000/document?${query}`),
+      ]);
 
       if (!taxpayerResponse.ok || !documentResponse.ok) {
-        throw new Error('A taxpayer API request failed.')
+        throw new Error("A taxpayer API request failed.");
       }
 
       const [taxpayerRows, documents] = await Promise.all([
         taxpayerResponse.json(),
         documentResponse.json(),
-      ])
+      ]);
 
       if (!Array.isArray(taxpayerRows) || taxpayerRows.length === 0) {
-        setMessage('No taxpayer record was found.')
-        return
+        setMessage("No taxpayer record was found.");
+        return;
       }
       if (!Array.isArray(documents)) {
-        throw new Error('The documents API returned an unexpected response.')
+        throw new Error("The documents API returned an unexpected response.");
       }
 
       onLogin({
         email,
         taxpayer: taxpayerRows[0],
         documents,
-      })
+      });
     } catch (error) {
-      console.error('Could not load taxpayer data:', error)
-      setMessage('Could not load taxpayer data. Check that the API and database are running.')
+      console.error("Could not load taxpayer data:", error);
+      setMessage(
+        "Could not load taxpayer data. Check that the API and database are running.",
+      );
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
   }
 
@@ -85,9 +91,6 @@ function LoginPage({ onLogin }) {
               id="email"
               name="email"
               type="email"
-
-              
-              defaultValue="rahul.demo@example.com"
               autoComplete="email"
               placeholder="you@example.com"
               required
@@ -98,7 +101,9 @@ function LoginPage({ onLogin }) {
               <button
                 className="text-button"
                 type="button"
-                onClick={() => setMessage('Password recovery is not connected yet.')}
+                onClick={() =>
+                  setMessage("Password recovery is not connected yet.")
+                }
               >
                 Forgot password?
               </button>
@@ -107,11 +112,8 @@ function LoginPage({ onLogin }) {
               <input
                 id="password"
                 name="password"
-              
-              
-              
                 defaultValue={DEMO_PASSWORD}
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 placeholder="Enter your password"
                 required
@@ -119,11 +121,11 @@ function LoginPage({ onLogin }) {
               <button
                 className="show-password"
                 type="button"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((isVisible) => !isVisible)}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? "Hide" : "Show"}
               </button>
             </div>
 
@@ -132,8 +134,12 @@ function LoginPage({ onLogin }) {
               <span>Remember me</span>
             </label>
 
-            <button className="sign-in-button" type="submit" disabled={isLoading}>
-              {isLoading ? 'Loading records…' : 'Sign in'}
+            <button
+              className="sign-in-button"
+              type="submit"
+              disabled={isLoading}
+            >
+              {isLoading ? "Loading records…" : "Sign in"}
               <span aria-hidden="true">→</span>
             </button>
             {message && (
@@ -144,10 +150,13 @@ function LoginPage({ onLogin }) {
           </form>
 
           <p className="signup-prompt">
-            New to TaxEase?             <button
+            New to TaxEase?{" "}
+            <button
               className="text-button"
               type="button"
-              onClick={() => setMessage('Account creation is not connected yet.')}
+              onClick={() =>
+                setMessage("Account creation is not connected yet.")
+              }
             >
               Create an account
             </button>
@@ -156,7 +165,7 @@ function LoginPage({ onLogin }) {
 
         <p className="login-footer">© 2026 TaxEase. All rights reserved.</p>
       </section>
-
+      {/*
       <aside className="welcome-panel" aria-label="About TaxEase">
         <div className="welcome-decoration" aria-hidden="true">
           <div className="tax-card">
@@ -201,8 +210,9 @@ function LoginPage({ onLogin }) {
           <span />
         </div>
       </aside>
+*/}
     </main>
-  )
+  );
 }
 
-export default LoginPage
+export default LoginPage;

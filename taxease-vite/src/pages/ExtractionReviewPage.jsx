@@ -16,8 +16,14 @@ function ExtractionReviewPage({ fields, setFields, goToPage, showToast }) {
         Confirm lower-confidence values against the source document before proceeding.
       </div>
       <section className="workspace-card">
-        <h2>Extracted fields · Form16_FY25.pdf</h2>
+        <h2>Extracted fields · uploaded Form 16</h2>
         <div className="workspace-table-wrap">
+          {fields.length === 0 && (
+            <p className="workspace-muted">
+              No supported labeled fields were found. The extracted page text
+              is saved; review the PDF and enter required values manually.
+            </p>
+          )}
           <table className="workspace-table">
             <thead>
               <tr>
