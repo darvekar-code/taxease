@@ -50,7 +50,9 @@ function UploadDocumentsPage({
       ])
       setFields(
         result.extracted_fields.map((field, index) => ({
-          id: `${result.document_id}-${field.field_name}-${index}`,
+          id: field.field_id ?? `${result.document_id}-${field.field_name}-${index}`,
+          fieldId: field.field_id,
+          documentId: result.document_id,
           label: field.field_name.replaceAll('_', ' '),
           value: field.value,
           confidence: 'Not assessed',

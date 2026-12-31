@@ -11,6 +11,7 @@ function App() {
         email={loginData.email}
         taxpayer={loginData.taxpayer}
         apiDocuments={loginData.documents}
+        apiExtractedFields={loginData.extractedFields}
         onSignOut={() => setLoginData(null)}
       />
     )

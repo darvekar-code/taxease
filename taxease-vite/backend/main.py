@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from pypdf import PdfReader
 from pypdf.errors import FileNotDecryptedError, PdfReadError
+from pydantic import BaseModel
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,6 +33,16 @@ BACKEND_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BACKEND_DIR / "uploads"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_PDF_PAGES = 100
+
+
+class ReviewedField(BaseModel):
+    field_id: int
+    value: str
+
+
+class ExtractionReview(BaseModel):
+    fields: list[ReviewedField]
+
 
 FORM16_FIELD_PATTERNS = (
     (
@@ -99,27 +110,39 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
 )
 
 
+def normalize_extracted_value(field_name, value):
+    normalized_value = value.strip()
+    is_amount = next(
+        (
+            is_amount
+            for name, _, is_amount in FORM16_FIELD_PATTERNS
+            if name == field_name
+        ),
+        False,
+    )
+    if is_amount:
+        return normalized_value.replace(",", "").replace(" ", "")
+    if field_name in {"EMPLOYEE_PAN", "ASSESSMENT_YEAR"}:
+        return normalized_value.upper()
+    return normalized_value
+
+
 def extract_form16_fields(page_text):
     extracted_fields = []
-    for field_name, pattern, is_amount in FORM16_FIELD_PATTERNS:
+    for field_name, pattern, _ in FORM16_FIELD_PATTERNS:
         match = pattern.search(page_text)
         if match:
             value = match.group(1).strip()
-            if is_amount:
-                normalized_value = value.replace(",", "").replace(" ", "")
-            elif field_name == "EMPLOYEE_PAN":
-                normalized_value = value.upper()
-            elif field_name == "ASSESSMENT_YEAR":
-                
-                normalized_value = value.upper()
-            else:
-                normalized_value = value
+            normalized_value = normalize_extracted_value(field_name, value)
             extracted_fields.append((field_name, value, normalized_value))
+
+    extracted_fields = list(dict.fromkeys(extracted_fields))
+
     return extracted_fields
 
 
@@ -185,6 +208,128 @@ def get_document(email: str):
         ) from error
 
 
+@app.get("/documents/{document_id}/extracted-fields")
+def get_document_extracted_fields(document_id: int):
+    try:
+        with engine.connect() as connection:
+            result = connection.execute(
+                text("""
+                    SELECT
+                        extracted_field.field_id,
+                        extracted_field.field_name,
+                        extracted_field.field_value,
+                        extracted_field.extraction_method,
+                        document_page.document_id
+                    FROM extracted_field
+                    JOIN document_page
+                        ON document_page.page_id = extracted_field.page_id
+                    JOIN document
+                        ON document.document_id = document_page.document_id
+                    WHERE document.document_id = :document_id
+                      AND document.document_type = 'FORM_16'
+                    ORDER BY extracted_field.field_id
+                """),
+                {"document_id": document_id},
+            )
+            return [dict(row._mapping) for row in result]
+    except SQLAlchemyError as error:
+        logger.exception("Could not retrieve extracted Form 16 fields")
+        raise HTTPException(
+            status_code=503,
+            detail="Could not retrieve the extracted Form 16 fields.",
+        ) from error
+
+
+@app.put("/documents/{document_id}/extracted-fields/review")
+def save_extraction_review(document_id: int, review: ExtractionReview):
+    if not review.fields:
+        raise HTTPException(status_code=422, detail="No extracted fields were provided.")
+    field_ids = [field.field_id for field in review.fields]
+    if len(field_ids) != len(set(field_ids)):
+        raise HTTPException(
+            status_code=422,
+            detail="Each extracted field may only be submitted once.",
+        )
+
+    try:
+        with engine.begin() as connection:
+            for reviewed_field in review.fields:
+                row = connection.execute(
+                    text("""
+                        SELECT
+                            extracted_field.field_name,
+                            extracted_field.field_value,
+                            tax_return.return_id
+                        FROM extracted_field
+                        JOIN document_page
+                            ON document_page.page_id = extracted_field.page_id
+                        JOIN document
+                            ON document.document_id = document_page.document_id
+                        JOIN tax_return
+                            ON tax_return.return_id = document.return_id
+                        WHERE extracted_field.field_id = :field_id
+                          AND document.document_id = :document_id
+                          AND document.document_type = 'FORM_16'
+                        FOR UPDATE OF extracted_field
+                    """),
+                    {
+                        "field_id": reviewed_field.field_id,
+                        "document_id": document_id,
+                    },
+                ).mappings().one_or_none()
+                if row is None:
+                    raise HTTPException(
+                        status_code=404,
+                        detail="An extracted field was not found for this Form 16.",
+                    )
+
+                corrected_value = reviewed_field.value.strip()
+                normalized_value = normalize_extracted_value(
+                    row["field_name"],
+                    corrected_value,
+                )
+                connection.execute(
+                    text("""
+                        UPDATE extracted_field
+                        SET field_value = :field_value,
+                            normalized_value = :normalized_value,
+                            extraction_method = 'MANUAL'
+                        WHERE field_id = :field_id
+                    """),
+                    {
+                        "field_id": reviewed_field.field_id,
+                        "field_value": corrected_value,
+                        "normalized_value": normalized_value,
+                    },
+                )
+
+                if row["field_value"] != corrected_value:
+                    connection.execute(
+                        text("""
+                            INSERT INTO review_action (
+                                return_id, field_id, original_value, corrected_value
+                            )
+                            VALUES (
+                                :return_id, :field_id, :original_value, :corrected_value
+                            )
+                        """),
+                        {
+                            "return_id": row["return_id"],
+                            "field_id": reviewed_field.field_id,
+                            "original_value": row["field_value"],
+                            "corrected_value": corrected_value,
+                        },
+                    )
+    except SQLAlchemyError as error:
+        logger.exception("Could not save Form 16 review")
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save the Form 16 review to the database.",
+        ) from error
+
+    return {"updated_fields": len(review.fields)}
+
+
 @app.post("/documents/form16")
 async def upload_form16(email: str, file: UploadFile = File(...)):
     normalized_email = email.strip().lower()
@@ -239,6 +384,8 @@ async def upload_form16(email: str, file: UploadFile = File(...)):
                 ("TAX_DEDUCTED", summary_tax_deducted, normalized_amount)
             )
         fields_by_page.append(page_fields)
+
+    #list(set(fields_by_page))
 
     processing_status = (
         "PROCESSED"
@@ -307,6 +454,7 @@ async def upload_form16(email: str, file: UploadFile = File(...)):
             ).scalar_one()
 
             extracted_field_rows = []
+            seen_fields = set()
             for page_number, (page_text, page_fields) in enumerate(
                 zip(page_texts, fields_by_page, strict=True),
                 start=1,
@@ -328,7 +476,12 @@ async def upload_form16(email: str, file: UploadFile = File(...)):
                 ).scalar_one()
 
                 for field_name, field_value, normalized_value in page_fields:
-                    connection.execute(
+                    field_key = (field_name, normalized_value.casefold())
+                    if field_key in seen_fields:
+                        continue
+                    seen_fields.add(field_key)
+
+                    field_id = connection.execute(
                         text("""
                             INSERT INTO extracted_field (
                                 page_id, field_name, field_value,
@@ -338,6 +491,7 @@ async def upload_form16(email: str, file: UploadFile = File(...)):
                                 :page_id, :field_name, :field_value,
                                 :normalized_value, 'RULE_BASED'
                             )
+                            RETURNING field_id
                         """),
                         {
                             "page_id": page_id,
@@ -345,9 +499,13 @@ async def upload_form16(email: str, file: UploadFile = File(...)):
                             "field_value": field_value,
                             "normalized_value": normalized_value,
                         },
-                    )
+                    ).scalar_one()
                     extracted_field_rows.append(
-                        {"field_name": field_name, "value": field_value}
+                        {
+                            "field_id": field_id,
+                            "field_name": field_name,
+                            "value": field_value,
+                        }
                     )
     except SQLAlchemyError as error:
         stored_path.unlink(missing_ok=True)

@@ -1,7 +1,56 @@
+import { useState } from 'react'
 import { PageHeading, StatusBadge, WorkspaceButton } from './workspace-ui'
 
 function ExtractionReviewPage({ fields, setFields, goToPage, showToast }) {
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const fieldsToConfirm = fields.filter((field) => !field.verified).length
+  const documentId = fields[0]?.documentId
+  const canSave =
+    fields.length > 0 &&
+    Number.isInteger(documentId) &&
+    fields.every(
+      (field) =>
+        Number.isInteger(field.fieldId) && field.documentId === documentId,
+    )
+
+  async function saveReview() {
+    if (!canSave) return
+
+    setIsSaving(true)
+    setSaveError('')
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/documents/${documentId}/extracted-fields/review`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fields: fields.map((field) => ({
+              field_id: field.fieldId,
+              value: field.value,
+            })),
+          }),
+        },
+      )
+      const result = await response.json()
+      if (!response.ok) {
+        throw new Error(result.detail ?? 'Could not save the review.')
+      }
+
+      setFields((current) =>
+        current.map((field) => ({ ...field, verified: true })),
+      )
+      showToast('Reviewed values saved to the database.')
+    } catch (error) {
+      console.error('Could not save Form 16 review:', error)
+      setSaveError(
+        error instanceof Error ? error.message : 'Could not save the review.',
+      )
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
   return (
     <>
@@ -63,16 +112,22 @@ function ExtractionReviewPage({ fields, setFields, goToPage, showToast }) {
             </tbody>
           </table>
         </div>
+        {!canSave && fields.length > 0 && (
+          <p className="workspace-notice warn" role="status">
+            Upload a Form 16 to save these fields to the database.
+          </p>
+        )}
+        {saveError && (
+          <p className="workspace-notice warn" role="alert">
+            {saveError}
+          </p>
+        )}
         <div className="workspace-actions">
           <WorkspaceButton
-            onClick={() => {
-              setFields((current) =>
-                current.map((field) => ({ ...field, verified: true })),
-              )
-              showToast('Review saved in this demo.')
-            }}
+            disabled={!canSave || isSaving}
+            onClick={() => void saveReview()}
           >
-            Save review
+            {isSaving ? 'Saving…' : 'Save review'}
           </WorkspaceButton>
           <WorkspaceButton variant="alt" onClick={() => goToPage('profile')}>
             Continue →

@@ -13,7 +13,13 @@ import {
 } from '../pages/workspace-data'
 import './TaxEaseWorkspace.css'
 
-function TaxEaseWorkspace({ email, taxpayer, apiDocuments, onSignOut }) {
+function TaxEaseWorkspace({
+  email,
+  taxpayer,
+  apiDocuments,
+  apiExtractedFields,
+  onSignOut,
+}) {
   const [activePage, setActivePage] = useState('dashboard')
   const [documents, setDocuments] = useState(() =>
     apiDocuments.map((document, index) => ({
@@ -31,7 +37,19 @@ function TaxEaseWorkspace({ email, taxpayer, apiDocuments, onSignOut }) {
             : document.status ?? 'In database',
     })),
   )
-  const [fields, setFields] = useState(initialExtractedFields)
+  const [fields, setFields] = useState(() =>
+    apiExtractedFields === null
+      ? initialExtractedFields
+      : apiExtractedFields.map((field) => ({
+          id: field.field_id,
+          fieldId: field.field_id,
+          documentId: field.document_id,
+          label: field.field_name.replaceAll('_', ' '),
+          value: field.field_value ?? '',
+          confidence: 'Not assessed',
+          verified: field.extraction_method === 'MANUAL',
+        })),
+  )
   const [profile, setProfile] = useState(initialProfile)
   const [mismatchReviewed, setMismatchReviewed] = useState(false)
   const [toast, setToast] = useState('')
