@@ -4,8 +4,10 @@ from contextlib import contextmanager
 
 os.environ["DATABASE_URL"] = "sqlite://"
 
-import main
 from fastapi import HTTPException
+
+import document_routes
+from schemas import ExtractionReview, ReviewedField
 
 
 class FakeResult:
@@ -43,7 +45,7 @@ class FakeEngine:
 
 class SaveExtractionReviewTests(unittest.TestCase):
     def setUp(self):
-        self.original_engine = main.engine
+        self.original_engine = document_routes.engine
         self.connection = FakeConnection(
             {
                 "field_name": "GROSS_SALARY",
@@ -51,17 +53,17 @@ class SaveExtractionReviewTests(unittest.TestCase):
                 "return_id": 9,
             }
         )
-        main.engine = FakeEngine(self.connection)
+        document_routes.engine = FakeEngine(self.connection)
 
     def tearDown(self):
-        main.engine = self.original_engine
+        document_routes.engine = self.original_engine
 
     def test_saves_corrected_value_and_audit_record(self):
-        result = main.save_extraction_review(
+        result = document_routes.save_extraction_review(
             23,
-            main.ExtractionReview(
+            ExtractionReview(
                 fields=[
-                    main.ReviewedField(field_id=7, value="1,250,000"),
+                    ReviewedField(field_id=7, value="1,250,000"),
                 ]
             ),
         )
@@ -86,10 +88,10 @@ class SaveExtractionReviewTests(unittest.TestCase):
         self.connection.row = None
 
         with self.assertRaises(HTTPException) as error:
-            main.save_extraction_review(
+            document_routes.save_extraction_review(
                 23,
-                main.ExtractionReview(
-                    fields=[main.ReviewedField(field_id=7, value="1,250,000")]
+                ExtractionReview(
+                    fields=[ReviewedField(field_id=7, value="1,250,000")]
                 ),
             )
 

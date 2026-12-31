@@ -11,13 +11,15 @@ function UploadDocumentsPage({
 }) {
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [documentType, setDocumentType] = useState('form16')
+  const documentName = documentType === 'form26as' ? 'Form 26AS' : 'Form 16'
 
   async function uploadFile(file) {
     if (!file) return
     setUploadError('')
 
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      setUploadError('Choose a Form 16 PDF file.')
+      setUploadError(`Choose a ${documentName} PDF file.`)
       return
     }
 
@@ -28,12 +30,12 @@ function UploadDocumentsPage({
     setIsUploading(true)
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/documents/form16?${query}`,
+        `http://127.0.0.1:8000/documents/${documentType}?${query}`,
         { method: 'POST', body: formData },
       )
       const result = await response.json()
       if (!response.ok) {
-        throw new Error(result.detail ?? 'The Form 16 upload failed.')
+        throw new Error(result.detail ?? `The ${documentName} upload failed.`)
       }
 
       setDocuments((current) => [
@@ -41,7 +43,7 @@ function UploadDocumentsPage({
         {
           id: String(result.document_id),
           name: result.file_name,
-          type: 'Form 16',
+          type: result.document_type === 'FORM_26AS' ? 'Form 26AS' : 'Form 16',
           status:
             result.processing_status === 'PROCESSED'
               ? 'Processed'
@@ -60,12 +62,12 @@ function UploadDocumentsPage({
         })),
       )
       showToast(
-        `Form 16 saved. ${result.extracted_fields.length} field(s) extracted.`,
+        `${documentName} saved. ${result.extracted_fields.length} field(s) extracted.`,
       )
     } catch (error) {
-      console.error('Could not upload Form 16:', error)
+      console.error(`Could not upload ${documentName}:`, error)
       setUploadError(
-        error instanceof Error ? error.message : 'The Form 16 upload failed.',
+        error instanceof Error ? error.message : `The ${documentName} upload failed.`,
       )
     } finally {
       setIsUploading(false)
@@ -82,23 +84,33 @@ function UploadDocumentsPage({
       <PageHeading
         step="STEP 01 · INTAKE"
         title="Upload your documents"
-        description="Upload a text-based Form 16 PDF to save it and its extracted data to your tax return."
+        description="Upload a text-based Form 16 or Form 26AS PDF to save it and its extracted data to your tax return."
       />
       <section className="workspace-card">
+        <label htmlFor="document-type">Document type</label>
+        <select
+          id="document-type"
+          value={documentType}
+          disabled={isUploading}
+          onChange={(event) => setDocumentType(event.target.value)}
+        >
+          <option value="form16">Form 16</option>
+          <option value="form26as">Form 26AS</option>
+        </select>
         <div
           className="workspace-drop"
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault()
             if (event.dataTransfer.files.length !== 1) {
-              setUploadError('Upload one Form 16 PDF at a time.')
+              setUploadError(`Upload one ${documentName} PDF at a time.`)
               return
             }
             void uploadFile(event.dataTransfer.files[0])
           }}
         >
           <h2 aria-hidden="true">⇧</h2>
-          <h3>Choose or drop a Form 16 PDF</h3>
+          <h3>Choose or drop a {documentName} PDF</h3>
           <p className="workspace-muted">
             Text-based PDF only · maximum 20 MB · scanned PDFs are not supported yet
           </p>
@@ -116,7 +128,8 @@ function UploadDocumentsPage({
         <div className="workspace-notice">
           The PDF is stored in the backend uploads folder. Page text and detected
           fields are saved to the database for the latest tax return linked to
-          this account.
+          this account. Form 26AS extraction includes header details and each
+          deductor's summary row only.
         </div>
         {uploadError && (
           <p className="workspace-notice warn" role="alert">

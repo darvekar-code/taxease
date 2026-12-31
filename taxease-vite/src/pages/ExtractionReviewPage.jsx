@@ -43,7 +43,7 @@ function ExtractionReviewPage({ fields, setFields, goToPage, showToast }) {
       )
       showToast('Reviewed values saved to the database.')
     } catch (error) {
-      console.error('Could not save Form 16 review:', error)
+      console.error('Could not save extracted-field review:', error)
       setSaveError(
         error instanceof Error ? error.message : 'Could not save the review.',
       )
@@ -65,7 +65,7 @@ function ExtractionReviewPage({ fields, setFields, goToPage, showToast }) {
         Confirm lower-confidence values against the source document before proceeding.
       </div>
       <section className="workspace-card">
-        <h2>Extracted fields · uploaded Form 16</h2>
+        <h2>Extracted fields · uploaded document</h2>
         <div className="workspace-table-wrap">
           {fields.length === 0 && (
             <p className="workspace-muted">
@@ -114,7 +114,7 @@ function ExtractionReviewPage({ fields, setFields, goToPage, showToast }) {
         </div>
         {!canSave && fields.length > 0 && (
           <p className="workspace-notice warn" role="status">
-            Upload a Form 16 to save these fields to the database.
+            Upload a supported document to save these fields to the database.
           </p>
         )}
         {saveError && (

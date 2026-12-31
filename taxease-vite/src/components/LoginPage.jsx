@@ -53,16 +53,18 @@ function LoginPage({ onLogin }) {
         throw new Error("The documents API returned an unexpected response.");
       }
 
-      const latestForm16 = documents.find(
-        (document) => document.document_type === "FORM_16",
+      const latestExtractedDocument = documents.find(
+        (document) =>
+          document.document_type === "FORM_16" ||
+          document.document_type === "FORM_26AS",
       );
       let extractedFields = null;
-      if (latestForm16) {
+      if (latestExtractedDocument) {
         const fieldsResponse = await fetch(
-          `http://127.0.0.1:8000/documents/${latestForm16.document_id}/extracted-fields`,
+          `http://127.0.0.1:8000/documents/${latestExtractedDocument.document_id}/extracted-fields`,
         );
         if (!fieldsResponse.ok) {
-          throw new Error("The extracted Form 16 fields could not be loaded.");
+          throw new Error("The extracted document fields could not be loaded.");
         }
         extractedFields = await fieldsResponse.json();
         if (!Array.isArray(extractedFields)) {

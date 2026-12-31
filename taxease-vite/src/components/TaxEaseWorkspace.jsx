@@ -28,6 +28,8 @@ function TaxEaseWorkspace({
       type:
         document.document_type === 'FORM_16'
           ? 'Form 16'
+          : document.document_type === 'FORM_26AS'
+            ? 'Form 26AS'
           : document.document_type ?? document.type ?? 'Database document',
       status:
         document.processing_status === 'PROCESSED'
